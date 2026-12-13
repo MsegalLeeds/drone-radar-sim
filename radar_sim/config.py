@@ -20,26 +20,26 @@ class RadarConfig:
     # ---- Stage 1 -------------------------------------------------------
     @property
     def wavelength(self) -> float:
-        raise NotImplementedError
+        return C / self.fc
 
     @property
     def sample_time(self) -> float:
         """How long the ADC samples for during one chirp (s)."""
-        raise NotImplementedError
+        return self.n_samples / self.fs
 
     @property
     def slope(self) -> float:
         """Chirp slope S (Hz/s)."""
-        raise NotImplementedError
+        return self.bandwidth / self.sample_time
 
     @property
     def range_resolution(self) -> float:
         """Metres per FFT bin."""
-        raise NotImplementedError
+        return C / (2 * self.bandwidth)
 
     @property
     def max_range(self) -> float:
-        raise NotImplementedError
+        return self.n_samples * self.range_resolution
 
     # ---- Stage 2 -------------------------------------------------------
     @property
