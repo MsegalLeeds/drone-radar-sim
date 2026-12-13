@@ -1,0 +1,20 @@
+"""Simulating what the radar receives (the IF / beat signal)."""
+import numpy as np
+
+from radar_sim.config import RadarConfig
+
+
+def simulate_chirp(ranges, amplitudes, cfg: RadarConfig) -> np.ndarray:
+    """Stage 1: IF samples of ONE chirp for one or more stationary targets.
+
+    Args:
+        ranges: target ranges in metres (scalar or 1-D array).
+        amplitudes: matching amplitudes.
+        cfg: radar configuration.
+
+    Returns:
+        Complex array of shape (cfg.n_samples,).
+
+    Each target adds  A * exp(j * (2*pi*f_b*n/fs + 4*pi*R/wavelength)).
+    """
+    raise NotImplementedError
