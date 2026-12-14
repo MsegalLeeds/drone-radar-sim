@@ -35,3 +35,37 @@ def drone(r_body: float, v_body: float, cfg: RadarConfig,
     point_amp = cfg.amplitude(blade_rcs, r_body) / points_per_blade
     amplitudes = np.concatenate([[body_amp], np.full(n_blade_points, point_amp)])
     return range_fn, amplitudes
+
+def bird(r_body: float, v_body: float, cfg: RadarConfig,
+         flap_hz: float = 5.0, wingspan: float = 0.5,
+         flap_deg: float = 40.0, los: float = 0.5, points_per_wing: int = 5,
+         body_rcs: float = 0.01, wing_rcs: float = 0.003):
+    """A flapping bird: returns (range_fn, amplitudes). Scatterer 0 is the body."""
+    radii = np.linspace(0.1, 1.0, points_per_wing) * wingspan / 2    # points along one wing
+    theta_max = np.radians(flap_deg)
+
+    def range_fn(t):
+        body = r_body + v_body * t
+        theta = theta_max * np.sin(2 * np.pi * flap_hz * t)          # wing angle now
+        ranges = [body]
+        for side in (+1, -1):                                         # left and right wing
+            for r in radii:
+                ranges.append(body + los * r * np.sin(theta))
+        return np.array(ranges)
+
+    body_amp = cfg.amplitude(body_rcs, r_body)
+    point_amp = cfg.amplitude(wing_rcs, r_body) / points_per_wing
+    amplitudes = np.concatenate([[body_amp], np.full((2 * points_per_wing), point_amp)])
+    return range_fn, amplitudes
+
+def balloon(r_body: float, v_body: float, cfg: RadarConfig,
+            sway: float = 0.2, sway_hz: float = 0.5, rcs: float = 0.02):
+    """A drifting balloon: returns (range_fn, amplitudes), one scatterer."""
+
+    def range_fn(t):
+        drift = r_body + v_body * t
+        wobble = sway * np.sin(2 * np.pi * sway_hz * t)
+        return np.array([drift + wobble])
+
+    amplitudes = np.array([cfg.amplitude(rcs, r_body)])
+    return range_fn, amplitudes
