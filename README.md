@@ -5,10 +5,11 @@ in Python and built from first principles: chirp physics, range-Doppler processi
 clutter removal, CFAR detection, multi-target Kalman tracking, rotor-blade micro-Doppler
 and a drone/bird/balloon classifier. Every stage is covered by tests (34 in total).
 
-![Two drones crossing in range, tracked through a wall 1,000x stronger than either](docs/tracks.png)
+![Animation: two drones crossing in range, detected and tracked through a wall 1,000x stronger than either](docs/tracking.gif)
 
-*Two 0.01 m² drones fly past each other in range, next to a 10 m² wall. Black dots
-are raw CFAR detections; the lines are confirmed Kalman tracks. The wall is removed by
+*Two 0.01 m² drones fly past each other in range, next to a 10 m² wall. Left: the
+range-Doppler map each frame, with CFAR detections (circles) and confirmed tracks. Right:
+raw detections (dots) and Kalman tracks building up over time. The wall is removed by
 clutter suppression, stray false alarms never become tracks, and the tracks don't swap
 when the drones reach the same range (around 2.45 s). The velocity in the filter state
 tells them apart.*
@@ -105,6 +106,7 @@ cd drone-radar-sim
 uv sync --extra dev          # or: python -m venv .venv && pip install -e ".[dev]"
 uv run pytest                # 34 tests
 uv run python scripts/train_classifier.py   # generates the dataset (~2 min, cached), trains and evaluates
+uv run python scripts/animate_tracking.py   # renders docs/tracking.gif (~15 s)
 ```
 
 Run a scenario from Python:
@@ -139,6 +141,7 @@ radar_sim/
   classifier.py   random-forest training and evaluation
 scripts/
   train_classifier.py   reproduces the classification results
+  animate_tracking.py   renders the tracking animation
 tests/            one test file per stage
 notebooks/        plots and experiments
 docs/stages.md    the build log: concepts and equations for each stage
