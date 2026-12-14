@@ -1,6 +1,4 @@
-"""Stage 1 tests. Write the body of each test, then delete its skip line.
-
-Tip: write a test first, watch it fail, then make it pass.
+"""Stage 1 tests.
 """
 import numpy as np
 import pytest

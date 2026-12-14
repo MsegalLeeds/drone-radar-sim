@@ -1,8 +1,4 @@
 """Stage 3 tests: noise, clutter and CFAR detection.
-
-You'll design the function names for this stage yourself (the task is in
-docs/stages.md once we get there), so each test only says what must be true.
-Fill in the bodies when you start Stage 3.
 """
 import numpy as np
 import pytest

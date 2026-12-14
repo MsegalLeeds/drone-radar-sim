@@ -1,7 +1,4 @@
 """Stage 2 tests: many chirps -> velocity.
-
-Functions are called through their module (signal.simulate_frame, ...) so this
-file still runs before you've written them. Delete each skip line as you go.
 """
 import numpy as np
 import pytest

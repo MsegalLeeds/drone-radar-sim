@@ -1,0 +1,42 @@
+"""Stage 4c: run the whole radar over many frames."""
+import numpy as np
+
+from radar_sim.config import RadarConfig
+from radar_sim.signal import simulate_frame, add_noise
+from radar_sim.processing import detect
+from radar_sim.tracking import Tracker
+
+
+def run_scenario(targets, cfg: RadarConfig, n_frames: int = 60,
+                 dt: float = 0.05, seed: int = 0) -> list[dict]:
+    """Simulate, detect and track for n_frames.
+
+    targets: list of (start_range m, velocity m/s, rcs m^2); use velocity 0 for walls.
+    Returns one dict per frame: time, true ranges, detections, confirmed tracks.
+    """
+    rng = np.random.default_rng(seed)
+    tracker = Tracker(cfg)
+    history = []
+
+    for k in range(n_frames):
+        t = k * dt
+        # 1. where is every target at this frame?
+        ranges = [r0 + v * t for r0, v, rcs in targets]
+        velocities = [v for r0, v, rcs in targets]
+        amplitudes = [cfg.amplitude(rcs, r) for (r0, v, rcs), r in zip(targets, ranges)]
+
+        # 2. radar: simulate → noise → detect
+        frame = add_noise(simulate_frame(ranges, velocities, amplitudes, cfg), cfg, rng)
+        detections = detect(frame, cfg)
+
+        # 3. tracker
+        confirmed = tracker.step(detections, dt)
+
+        # 4. record what happened this frame
+        history.append({
+            "t": t,
+            "true_ranges": ranges,
+            "detections": detections,
+            "tracks": [(trk.id, trk.kf.x[0], trk.kf.x[1]) for trk in confirmed],
+        })
+    return history
