@@ -56,3 +56,16 @@ def add_noise(frame, cfg, rng):
     noise = np.sqrt(cfg.noise_power / 2) * (real + 1j * imag)
     return frame + noise
 
+def simulate_chirps(range_fn, amplitudes, cfg: RadarConfig, n_chirps: int, t0: float = 0.0) -> np.ndarray:
+    """Stage 5a: IF samples for n_chirps chirps, for scatterers whose ranges follow range_fn(t).
+
+    range_fn: a function taking a time t (s) and returning an array of ranges (m), one per scatterer.
+    amplitudes: one amplitude per scatterer.
+    Returns complex array of shape (n_chirps, cfg.n_samples).
+    """
+    frame = np.zeros((n_chirps, cfg.n_samples), dtype=complex)
+    for m in range(n_chirps):
+        t = t0 + m * cfg.chirp_period                      # time of chirp m
+        frame[m] = simulate_chirp(range_fn(t), amplitudes, cfg)
+    return frame
+

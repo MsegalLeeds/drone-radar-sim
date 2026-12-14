@@ -4,6 +4,7 @@ from scipy.ndimage import convolve
 
 from radar_sim.config import RadarConfig
 from scipy.ndimage import label
+from scipy.signal import stft
 
 
 def range_profile(samples: np.ndarray) -> np.ndarray:
@@ -89,3 +90,30 @@ def detect(frame: np.ndarray, cfg: RadarConfig, pfa: float = 1e-6) -> list[tuple
         v = (row - (cfg.n_chirps // 2)) * cfg.velocity_resolution
         detections.append((float(r), float(v)))
     return detections
+
+def micro_doppler_spectrogram(chirps: np.ndarray, range_bin: int, cfg: RadarConfig,
+                              nperseg: int = 64):
+    """Stage 5b: velocity against time at one range bin.
+
+    Returns (times s, velocities m/s, power_db) where power_db has shape
+    (n_velocities, n_times).
+    """
+    # 1. range FFT of every chirp (windowed along samples, as before)
+    range_fft = np.fft.fft(chirps * np.hanning(cfg.n_samples), axis=1)
+
+    # 2. the slow-time signal: this range bin, across every chirp
+    x = range_fft[:, range_bin]
+
+    # 3. MTI: remove the stationary part (same idea as remove_static_clutter)
+    x = x - x.mean()
+
+    # 4. STFT: FFTs over sliding windows of nperseg chirps, overlapping by 3/4
+    f, times, Z = stft(x, fs=1 / cfg.chirp_period, nperseg=nperseg, noverlap=3 * nperseg // 4,
+                       return_onesided=False)
+
+    # 5. zero velocity to the middle, Doppler frequency (Hz) → velocity (m/s)
+    Z = np.fft.fftshift(Z, axes=0)
+    f = np.fft.fftshift(f)
+    velocities = f * cfg.wavelength / 2
+
+    return times, velocities, 20 * np.log10(np.abs(Z) + 1e-12)
