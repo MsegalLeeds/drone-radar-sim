@@ -49,3 +49,10 @@ def simulate_frame(ranges, velocities, amplitudes, cfg: RadarConfig) -> np.ndarr
         frame[m] = simulate_chirp(ranges_m, amplitudes, cfg)
     return frame
 
+def add_noise(frame, cfg, rng):
+    """Stage 3a: add complex Gaussian receiver noise with power cfg.noise_power."""
+    real = rng.standard_normal(frame.shape)
+    imag = rng.standard_normal(frame.shape)
+    noise = np.sqrt(cfg.noise_power / 2) * (real + 1j * imag)
+    return frame + noise
+

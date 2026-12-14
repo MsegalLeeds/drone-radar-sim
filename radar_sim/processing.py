@@ -39,3 +39,8 @@ def estimate_range_velocity(frame: np.ndarray, cfg: RadarConfig) -> tuple[float,
 
     # 5. return both as plain floats
     return float(r), float(v)
+
+def remove_static_clutter(frame: np.ndarray) -> np.ndarray:
+    """Stage 3c: subtract the mean over chirps, removing zero-velocity echoes."""
+    static = frame.mean(axis=0, keepdims=True)   # the part that's the same in every chirp
+    return frame - static
