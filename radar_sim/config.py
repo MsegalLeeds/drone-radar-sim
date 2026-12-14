@@ -44,8 +44,8 @@ class RadarConfig:
     # ---- Stage 2 -------------------------------------------------------
     @property
     def max_velocity(self) -> float:
-        raise NotImplementedError
+        return self.wavelength / (4 * self.chirp_period)
 
     @property
     def velocity_resolution(self) -> float:
-        raise NotImplementedError
+        return self.wavelength / (2 * self.n_chirps * self.chirp_period)

@@ -26,3 +26,26 @@ def simulate_chirp(ranges, amplitudes, cfg: RadarConfig) -> np.ndarray:
         f_b = 2 * cfg.slope * R / C
         signals += A * np.exp(1j * (2 * np.pi * f_b * n / cfg.fs + 4 * np.pi * R / cfg.wavelength))
     return signals
+
+def simulate_frame(ranges, velocities, amplitudes, cfg: RadarConfig) -> np.ndarray:
+    """Stage 2: IF samples for a whole frame of chirps, with moving targets.
+
+    Args:
+        ranges: starting range of each target in metres, at t = 0 (scalar or 1-D array).
+        velocities: radial velocity of each target in m/s; positive = moving away.
+        amplitudes: echo strength of each target.
+        cfg: radar configuration.
+
+    Returns:
+        Complex array of shape (cfg.n_chirps, cfg.n_samples): row m is chirp m.
+    """
+    ranges = np.atleast_1d(ranges)
+    velocities = np.atleast_1d(velocities)
+    amplitudes = np.atleast_1d(amplitudes)
+
+    frame = np.zeros((cfg.n_chirps, cfg.n_samples), dtype=complex)
+    for m in range(cfg.n_chirps):
+        ranges_m = ranges + velocities * m * cfg.chirp_period
+        frame[m] = simulate_chirp(ranges_m, amplitudes, cfg)
+    return frame
+
