@@ -30,9 +30,9 @@ radar_sim/
   config.py       radar parameters (you add the derived quantities)
   signal.py       Stage 1–2: simulate the radar's IF signal
   processing.py   Stage 1–3: FFTs, range-Doppler map, CFAR
-  targets.py      Stage 4–5: drone / bird / balloon models
-  features.py     Stage 5:   micro-Doppler features
-  tracking.py     Stage 6:   Kalman tracker
+  targets.py      Stage 5–6: drone / bird / balloon models
+  features.py     Stage 6:   micro-Doppler features
+  tracking.py     Stage 4:   Kalman tracker
 tests/            one test file per stage
 notebooks/        scratch space for plotting and experimenting
 docs/stages.md    the task for each stage
@@ -45,8 +45,8 @@ docs/stages.md    the task for each stage
 | 1 | One target, one chirp | Beat frequency, range FFT, range resolution |
 | 2 | Many chirps | Phase across chirps → velocity, range-Doppler map |
 | 3 | Noise & clutter | SNR, the radar equation, MTI, CFAR detection |
-| 4 | Spinning blades | Micro-Doppler, spectrograms (STFT) |
-| 5 | Drone vs bird vs balloon | Feature extraction, classifier, evaluation |
-| 6 | Tracking | Kalman filter across frames, data association |
+| 4 | Tracking | Kalman filter across frames, data association |
+| 5 | Spinning blades | Micro-Doppler, spectrograms (STFT) |
+| 6 | Drone vs bird vs balloon | Feature extraction, classifier, evaluation |
 
 Each stage's task is in [`docs/stages.md`](docs/stages.md).
