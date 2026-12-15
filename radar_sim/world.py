@@ -14,12 +14,15 @@ def radar_view(p, v) -> tuple[float, float]:
     p = np.asarray(p, dtype=float)
     v = np.asarray(v, dtype=float)
     # 1. range is the length of p
-    # rng = ______
+    rng = np.linalg.norm(p)
+    if rng == 0:
+        raise ValueError("target is at the radar's position; range is zero")
+    u = p / rng
     # 2. unit vector from the radar towards the target
-    # u = ______
+    u = p / rng
     # 3. radial velocity is v projected onto u
-    # v_r = ______
-    raise NotImplementedError("Stage 7")
+    v_r = v @ u
+    return float(rng), float(v_r)
 
 
 class StraightLine:
@@ -30,10 +33,10 @@ class StraightLine:
         self.v = np.asarray(v, dtype=float)
 
     def position(self, t: float) -> np.ndarray:
-        raise NotImplementedError("Stage 7")
+        return self.p0.copy() + self.v * t
 
     def velocity(self, t: float) -> np.ndarray:
-        raise NotImplementedError("Stage 7")
+        return self.v.copy()
 
 
 class Hover:
@@ -43,10 +46,10 @@ class Hover:
         self.p = np.asarray(p, dtype=float)
 
     def position(self, t: float) -> np.ndarray:
-        raise NotImplementedError("Stage 7")
+        return self.p.copy()
 
     def velocity(self, t: float) -> np.ndarray:
-        raise NotImplementedError("Stage 7")
+        return np.zeros(3)
 
 
 class Circle:
@@ -62,13 +65,14 @@ class Circle:
         self.phase = phase
 
     def position(self, t: float) -> np.ndarray:
-        # theta = ______
-        # offset = radius * [cos θ, sin θ, 0]
-        raise NotImplementedError("Stage 7")
+        theta = self.phase + (self.speed / self.radius) * t
+        offset = self.radius * np.array([np.cos(theta), np.sin(theta), 0.0])
+        return self.centre + offset
 
     def velocity(self, t: float) -> np.ndarray:
-        # differentiate position by hand: d/dt cos θ = -sin θ · dθ/dt
-        raise NotImplementedError("Stage 7")
+        omega = self.speed / self.radius
+        theta = self.phase + omega * t
+        return omega * self.radius * np.array([-np.sin(theta), np.cos(theta), 0.0])
 
 
 class FigureEight:
@@ -81,8 +85,14 @@ class FigureEight:
         self.omega = omega
 
     def position(self, t: float) -> np.ndarray:
-        raise NotImplementedError("Stage 7")
+        w = self.omega
+        offset = np.array([self.a * np.sin(w * t),
+                           self.b * np.sin(2 * w * t),
+                           0.0])
+        return self.centre + offset
 
     def velocity(self, t: float) -> np.ndarray:
-        # careful with the chain rule on sin(2ωt)
-        raise NotImplementedError("Stage 7")
+        w = self.omega
+        return np.array([self.a * w * np.cos(w * t),
+                         2 * self.b * w * np.cos(2 * w * t),
+                         0.0])
