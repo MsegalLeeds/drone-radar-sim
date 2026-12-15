@@ -3,7 +3,7 @@
 A 77 GHz FMCW radar that detects, tracks and classifies drones, simulated end to end
 in Python and built from first principles: chirp physics, range-Doppler processing,
 clutter removal, CFAR detection, multi-target Kalman tracking, rotor-blade micro-Doppler
-and a drone/bird/balloon classifier. Every stage is covered by tests (34 in total).
+and a drone/bird/balloon classifier. Every stage is covered by tests (53 in total).
 
 ![Animation: two drones crossing in range, detected and tracked through a wall 1,000x stronger than either](docs/tracking.gif)
 
@@ -104,7 +104,7 @@ Loosely modelled on a single-chip 77 GHz automotive radar. All are set in `radar
 git clone https://github.com/MsegalLeeds/drone-radar-sim.git
 cd drone-radar-sim
 uv sync --extra dev          # or: python -m venv .venv && pip install -e ".[dev]"
-uv run pytest                # 34 tests
+uv run pytest                # 53 tests
 uv run python scripts/train_classifier.py   # generates the dataset (~2 min, cached), trains and evaluates
 uv run python scripts/animate_tracking.py   # renders docs/tracking.gif (~15 s)
 ```
@@ -133,8 +133,10 @@ radar_sim/
   config.py       radar parameters, derived resolutions/limits, radar equation
   signal.py       IF signal simulation: chirps, frames, receiver noise
   processing.py   range/Doppler FFTs, clutter removal, CFAR, detection
+  detection.py    Detection: one measurement (time, sensor, z, noise R) from any sensor
   tracking.py     Kalman filter and multi-target tracker
-  scenario.py     frame-by-frame loop: simulate → detect → track
+  scenario.py     frame-by-frame loop: simulate → detect → track (1-D and 3-D)
+  world.py        3-D trajectories and what the radar sees of them
   targets.py      drone (rotors + blades), bird (flapping wings) and balloon models
   features.py     micro-Doppler spectrogram features
   dataset.py      random labelled examples for training

@@ -6,20 +6,30 @@ import pytest
 from radar_sim.config import RadarConfig
 from radar_sim import tracking
 from radar_sim import scenario
+from radar_sim.detection import Detection
+from radar_sim.processing import radar_noise
 
 cfg = RadarConfig()
 DT = 0.05   # 20 frames per second
 
+R = radar_noise(cfg)
+
+
+def meas(r, v, t=0.0):
+    """A radar Detection of range r and velocity v."""
+    return Detection(t=t, sensor_id="radar", z=np.array([r, v], dtype=float), R=R)
+
+
 def det(r0, v, k):
     """The detection a perfect radar would give for a target at frame k."""
-    return (r0 + v * k * DT, v)
+    return meas(r0 + v * k * DT, v, k * DT)
 
 
 # ---- single Kalman filter ------------------------------------------------
 
 def test_predict_moves_state_by_velocity():
     """Predicting dt seconds ahead moves range by v*dt and leaves v unchanged."""
-    kf = tracking.KalmanFilter((20.0, 5.0), cfg)
+    kf = tracking.KalmanFilter(meas(20.0, 5.0))
     kf.predict(0.1)
     assert kf.x[0] == pytest.approx(20.5)
     assert kf.x[1] == pytest.approx(5.0)
@@ -27,7 +37,7 @@ def test_predict_moves_state_by_velocity():
 
 def test_predict_increases_uncertainty():
     """Covariance grows after predict (process noise)."""
-    kf = tracking.KalmanFilter((20.0, 5.0), cfg)
+    kf = tracking.KalmanFilter(meas(20.0, 5.0))
     P_before = kf.P.copy()
     kf.predict(0.1)
     assert np.all(np.diag(kf.P) > np.diag(P_before))
@@ -36,9 +46,9 @@ def test_predict_increases_uncertainty():
 def test_update_pulls_estimate_towards_measurement():
     """After an update the estimate lies between the prediction and the
     measurement, and the covariance shrinks."""
-    kf = tracking.KalmanFilter((20.0, 5.0), cfg)
+    kf = tracking.KalmanFilter(meas(20.0, 5.0))
     P_before = kf.P.copy()
-    kf.update((21.0, 5.0))
+    kf.update(meas(21.0, 5.0))
     assert 20.0 < kf.x[0] < 21.0
     assert np.all(np.diag(kf.P) < np.diag(P_before))
 
@@ -48,15 +58,15 @@ def test_converges_on_constant_velocity_target():
     estimate ends up closer to the truth than the raw measurements are."""
     rng = np.random.default_rng(0)
     dt, r0, v_true = 0.05, 20.0, 4.0
-    meas_std = np.sqrt(np.diag(tracking.KalmanFilter((0, 0), cfg).R))   # [σ_R, σ_v]
+    meas_std = np.sqrt(np.diag(R))                                     # [σ_R, σ_v]
 
-    kf = tracking.KalmanFilter((r0, v_true), cfg)
+    kf = tracking.KalmanFilter(meas(r0, v_true))
     raw_errors, kf_errors = [], []
     for k in range(1, 60):
         true_r = r0 + v_true * k * dt
         z = np.array([true_r, v_true]) + rng.normal(0, meas_std)       # noisy measurement
         kf.predict(dt)
-        kf.update(z)
+        kf.update(meas(*z, k * dt))
         if k > 20:                                                      # let it settle first
             raw_errors.append(abs(z[0] - true_r))
             kf_errors.append(abs(kf.x[0] - true_r))
@@ -105,7 +115,7 @@ def test_two_targets_give_two_tracks():
     tracker = tracking.Tracker(cfg)
     for k in range(20):
         dets = [det(15.0, 4.0, k), det(30.0, -6.0, k)]
-        dets = [(r + rng.normal(0, 0.1), v + rng.normal(0, 0.2)) for r, v in dets]
+        dets = [meas(d.z[0] + rng.normal(0, 0.1), d.z[1] + rng.normal(0, 0.2), d.t) for d in dets]
         if k % 2:
             dets = dets[::-1]                 # reverse the order on odd frames
         confirmed = tracker.step(dets, DT)
@@ -115,8 +125,8 @@ def test_two_targets_give_two_tracks():
     assert len(confirmed) == 2
     near, far = sorted(confirmed, key=lambda t: t.kf.x[0])
     assert near.id == near_id                              # the same track is still on the near drone
-    assert abs(near.kf.x[0] - det(15.0, 4.0, 19)[0]) < 0.5
-    assert abs(far.kf.x[0] - det(30.0, -6.0, 19)[0]) < 0.5
+    assert abs(near.kf.x[0] - det(15.0, 4.0, 19).z[0]) < 0.5
+    assert abs(far.kf.x[0] - det(30.0, -6.0, 19).z[0]) < 0.5
 
 
 def test_end_to_end_tracks_simulated_drone():
@@ -125,6 +135,6 @@ def test_end_to_end_tracks_simulated_drone():
     targets = [(10.0, 5.0, 0.01), (22.0, 0.0, 10.0)]
     history = scenario.run_scenario(targets, cfg)
     last = history[-1]
-    len(last["tracks"]) == 1
+    assert len(last["tracks"]) == 1
     tid, r, v = last["tracks"][0]
-    abs(r - last["true_ranges"][0]) <= cfg.range_resolution
+    assert abs(r - last["true_ranges"][0]) <= cfg.range_resolution

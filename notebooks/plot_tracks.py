@@ -9,7 +9,8 @@ targets = [(10.0, 5.0, 0.01),    # drone A, moving away
 history = run_scenario(targets, cfg)
 
 for h in history:
-    for r, v in h["detections"]:
+    for d in h["detections"]:
+        r, v = d.z
         plt.plot(h["t"], r, "k.", markersize=3)
 tracks = {}
 for h in history:
