@@ -5,6 +5,7 @@ from scipy.ndimage import convolve
 from radar_sim.config import RadarConfig
 from scipy.ndimage import label
 from scipy.signal import stft
+from radar_sim.detection import Detection
 
 
 def range_profile(samples: np.ndarray) -> np.ndarray:
@@ -29,8 +30,11 @@ def range_doppler_map(frame: np.ndarray, window: bool = False) -> np.ndarray:
     rd = np.fft.fftshift(rd, axes=0)             # zero velocity to the middle row
     return np.abs(rd)
 
-def estimate_range_velocity(frame: np.ndarray, cfg: RadarConfig) -> tuple[float, float]:
-    """Stage 2: (range m, velocity m/s) of the strongest target in a frame."""
+def detect(frame: np.ndarray, cfg: RadarConfig, t: float = 0.0,
+           pfa: float = 1e-6) -> list[Detection]:
+    """Stage 3e/8: full detection pipeline. Returns one radar Detection per target."""
+    # 0. measurement noise: the same for every radar detection, so work it out once
+    R = np.diag([______, ______])
     # 1. make the range-Doppler map
     rd = range_doppler_map(frame)
 
