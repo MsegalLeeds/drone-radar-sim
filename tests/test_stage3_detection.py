@@ -59,7 +59,7 @@ def test_target_in_noise_is_detected():
     frame = signal.add_noise(frame, cfg, rng)
     detections = processing.detect(frame, cfg)
     assert len(detections) == 1
-    r, v = detections[0]
+    r, v = detections[0].z
     assert abs(r - 30.0) <= cfg.range_resolution
     assert abs(v - 8.0) <= cfg.velocity_resolution
 
@@ -70,9 +70,9 @@ def test_two_targets_give_two_detections():
     rng = np.random.default_rng(0)
     frame = signal.simulate_frame([15.0, 30.0], [4.0, -6.0], [cfg.amplitude(0.01, 15.0), cfg.amplitude(0.01, 30.0)], cfg)
     frame = signal.add_noise(frame, cfg, rng)
-    detections = sorted(processing.detect(frame, cfg))
+    detections = sorted(processing.detect(frame, cfg), key=lambda d: d.z[0])   # nearest first
     assert len(detections) == 2
-    (r1, v1), (r2, v2) = detections
+    (r1, v1), (r2, v2) = [d.z for d in detections]
     assert abs(r1 - 15.0) <= cfg.range_resolution
     assert abs(v1 - 4.0) <= cfg.velocity_resolution
     assert abs(r2 - 30.0) <= cfg.range_resolution

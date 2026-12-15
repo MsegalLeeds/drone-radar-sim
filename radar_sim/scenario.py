@@ -1,4 +1,4 @@
-"""Stage 4c: run the whole radar over many frames."""
+"""Stages 4c, 7 and 8: run the whole radar over many frames, in 1-D or 3-D."""
 import numpy as np
 
 from radar_sim.config import RadarConfig
@@ -13,7 +13,7 @@ def run_scenario(targets, cfg: RadarConfig, n_frames: int = 60,
     """Simulate, detect and track for n_frames.
 
     targets: list of (start_range m, velocity m/s, rcs m^2); use velocity 0 for walls.
-    Returns one dict per frame: time, true ranges, detections, confirmed tracks.
+    Returns one dict per frame: time, true ranges, detections (Detection objects), confirmed tracks.
     """
     rng = np.random.default_rng(seed)
     tracker = Tracker(cfg)
@@ -28,7 +28,7 @@ def run_scenario(targets, cfg: RadarConfig, n_frames: int = 60,
 
         # 2. radar: simulate → noise → detect
         frame = add_noise(simulate_frame(ranges, velocities, amplitudes, cfg), cfg, rng)
-        detections = detect(frame, cfg)
+        detections = detect(frame, cfg, t)
 
         # 3. tracker
         confirmed = tracker.step(detections, dt)
@@ -59,7 +59,7 @@ def run_scenario_3d(targets, cfg: RadarConfig, n_frames: int = 60,
         amplitudes = [cfg.amplitude(rcs, r) for (traj, rcs), r in zip(targets, ranges)]
 
         frame = add_noise(simulate_frame(ranges, velocities, amplitudes, cfg), cfg, rng)
-        detections = detect(frame, cfg)
+        detections = detect(frame, cfg, t)
         confirmed = tracker.step(detections, dt)
 
         # 2. record, now with the true 3-D positions too

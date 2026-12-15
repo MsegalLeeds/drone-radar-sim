@@ -30,11 +30,8 @@ def range_doppler_map(frame: np.ndarray, window: bool = False) -> np.ndarray:
     rd = np.fft.fftshift(rd, axes=0)             # zero velocity to the middle row
     return np.abs(rd)
 
-def detect(frame: np.ndarray, cfg: RadarConfig, t: float = 0.0,
-           pfa: float = 1e-6) -> list[Detection]:
-    """Stage 3e/8: full detection pipeline. Returns one radar Detection per target."""
-    # 0. measurement noise: the same for every radar detection, so work it out once
-    R = np.diag([______, ______])
+def estimate_range_velocity(frame: np.ndarray, cfg: RadarConfig) -> tuple[float, float]:
+    """Stage 2: (range m, velocity m/s) of the strongest target in a frame."""
     # 1. make the range-Doppler map
     rd = range_doppler_map(frame)
 
@@ -73,8 +70,23 @@ def cfar_2d(power: np.ndarray, guard: int = 2, train: int = 8, pfa: float = 1e-6
     # 4. detection wherever the cell beats alpha × its local noise
     return power > alpha * noise
 
-def detect(frame: np.ndarray, cfg: RadarConfig, pfa: float = 1e-6) -> list[tuple[float, float]]:
-    """Stage 3e: full detection pipeline. Returns a list of (range m, velocity m/s)."""
+def radar_noise(cfg: RadarConfig) -> np.ndarray:
+    """Stage 8: measurement noise covariance R of one radar detection, for z = [range, velocity].
+
+    A detection snaps to the nearest bin, so the error is spread evenly over one bin
+    width; a uniform distribution of width w has variance w^2 / 12.
+    """
+    return np.diag([(cfg.range_resolution / np.sqrt(12)) ** 2,
+                    (cfg.velocity_resolution / np.sqrt(12)) ** 2])
+
+
+def detect(frame: np.ndarray, cfg: RadarConfig, t: float = 0.0,
+           pfa: float = 1e-6) -> list[Detection]:
+    """Stage 3e/8: full detection pipeline. Returns one radar Detection per target,
+    with z = [range m, radial velocity m/s], stamped with the frame time t."""
+    # 0. measurement noise: the same for every radar detection, so work it out once
+    R = radar_noise(cfg)
+
     # 1. clutter removal → windowed range-Doppler map → power
     power = range_doppler_map(remove_static_clutter(frame), window=True) ** 2
 
@@ -92,7 +104,7 @@ def detect(frame: np.ndarray, cfg: RadarConfig, pfa: float = 1e-6) -> list[tuple
         row, col = np.unravel_index(np.argmax(blob_power), power.shape)
         r = col * cfg.range_resolution
         v = (row - (cfg.n_chirps // 2)) * cfg.velocity_resolution
-        detections.append((float(r), float(v)))
+        detections.append(Detection(t=t, sensor_id="radar", z=np.array([r, v]), R=R))
     return detections
 
 def micro_doppler_spectrogram(chirps: np.ndarray, range_bin: int, cfg: RadarConfig,

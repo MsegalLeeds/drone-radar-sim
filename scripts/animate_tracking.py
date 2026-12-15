@@ -37,10 +37,11 @@ for k in range(N_FRAMES):
     frame = add_noise(simulate_frame(ranges, vels, amps, cfg), cfg, rng)
 
     power = range_doppler_map(remove_static_clutter(frame), window=True) ** 2
-    dets = detect(frame, cfg)
+    dets = detect(frame, cfg, t)
     tracks = [(trk.id, trk.kf.x[0], trk.kf.x[1]) for trk in tracker.step(dets, DT)]
     frames.append({"t": t, "rd_db": 10 * np.log10(power + 1e-12),
-                   "true": ranges[:2], "dets": dets, "tracks": tracks})
+                   "true": ranges[:2], "dets": [d.z for d in dets],   # [range, velocity] of each
+                   "tracks": tracks})
 
 # ---- figure ---------------------------------------------------------------------
 v_axis = (np.arange(cfg.n_chirps) - cfg.n_chirps // 2) * cfg.velocity_resolution

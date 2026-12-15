@@ -120,8 +120,48 @@ differentiating the position.
 - Why can't the Stage 4 tracker tell two drones apart if they are the same
   range from the radar but in different directions?
 
+## Stage 8: Detection objects
+
+**Idea.** A detection used to be a bare `(range, velocity)` tuple, and
+`KalmanFilter` assumed every measurement had the radar's noise. The camera
+will measure different things (pixels) with different noise, so a detection
+now carries everything the tracker needs to use it:
+
+    Detection(t, sensor_id, z, R)
+
+| Field | Meaning | Radar value |
+|---|---|---|
+| `t` | time of the measurement (s) | the frame time |
+| `sensor_id` | which sensor | `"radar"` |
+| `z` | the measurement vector | `[range m, radial velocity m/s]` |
+| `R` | noise covariance of `z` | `processing.radar_noise(cfg)` |
+
+**Why R = diag(Δr²/12, Δv²/12).** A detection snaps to the nearest bin, so
+the true value is anywhere in a bin of width Δ with equal chance. A uniform
+distribution of width Δ has variance Δ²/12.
+
+**What changed**
+- `detection.py`: the dataclass (its own module, so processing, tracking and
+  later camera can all import it without importing each other)
+- `processing.radar_noise(cfg)`: R moved here from `KalmanFilter`, because the
+  noise belongs to the sensor, not the filter
+- `processing.detect(frame, cfg, t)`: returns `Detection`s; `t` defaults to 0
+  so old calls still work
+- `KalmanFilter(det)`, `update(det)`, `mahalanobis(det)`: use `det.z` and
+  `det.R`; raise `ValueError` for a non-radar detection, because the state is
+  still `[range, velocity]` (that changes in Stage 10)
+- Stage 3 and 4 tests, `scripts/animate_tracking.py` and
+  `notebooks/plot_tracks.py` read `d.z` instead of unpacking a tuple
+- `test_end_to_end_tracks_simulated_drone` was missing its `assert`s, so it
+  could never fail; fixed
+
+**Questions to answer (in your own notes)**
+- `test_noisier_detection_moves_the_estimate_less`: work out the Kalman gain
+  K = P / (P + R) for the range component with R and with 10R. How much does
+  each pull the estimate from 20 m towards 21 m?
+- Why does the filter raise on a camera detection instead of just ignoring it?
+
 ## Next stages
-- Stage 8: a `Detection` dataclass (time, sensor, measurement, noise covariance)
 - Stage 9: simulated camera: pinhole projection, field of view, noise, missed detections
 - Stage 10: 3-D EKF tracker fusing radar and camera
 - Stage 11: evaluation: position RMSE for radar only, camera only and fused
